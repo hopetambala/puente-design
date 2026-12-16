@@ -92,3 +92,11 @@ a:hover { text-decoration-thickness: 2px; }
   .layout { display: block; }
   .content { box-shadow: none; padding: 0; }
 }
+
+/* Page navigation between the guidelines, report and sources */
+.site-nav ul { list-style: none; margin: 0 0 1.25rem; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.site-nav a { display: inline-block; padding: .3rem .75rem; border-radius: 999px; border: 2px solid var(--ink); color: var(--ink); text-decoration: none; font-weight: 700; font-size: .85rem; background: var(--white); }
+.site-nav .nav-source a { font-weight: 500; border-width: 1px; }
+.site-nav a[aria-current="page"], .site-nav a:hover { background: var(--ink); color: var(--yellow); }
+.content pre { white-space: pre-wrap; word-break: break-word; background: var(--paper); padding: 1rem; border-radius: var(--radius); font-size: .85rem; max-height: 40rem; overflow: auto; }
+.content pre code { background: none; padding: 0; }
