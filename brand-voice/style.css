@@ -1,0 +1,94 @@
+/* Puente brand voice guidelines. Colors and type follow what Puente has
+   published since 2020: Roboto, butter yellow #ffe680, Puente blue #3d80fc
+   (#0a46b6 for blue text, which meets WCAG AA), near-black #161616. */
+:root {
+  --yellow: #ffe680;
+  --yellow-pale: #fff8d9;
+  --blue: #3d80fc;
+  --blue-text: #0a46b6;
+  --ink: #161616;
+  --ink-soft: #4a4a4a;
+  --paper: #f7f7f7;
+  --line: #e2e2e2;
+  --white: #fff;
+  --radius: 8px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  font-family: Roboto, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--paper);
+}
+a { color: var(--blue-text); }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.skip { position: absolute; left: -9999px; top: 0; background: var(--ink); color: var(--white); padding: .5rem 1rem; z-index: 10; }
+.skip:focus { left: 1rem; }
+
+/* Masthead */
+.masthead { background: var(--yellow); border-bottom: 4px solid var(--ink); }
+.masthead-inner { max-width: 1180px; margin: 0 auto; padding: 2.5rem 1.5rem 2rem; }
+.wordmark { margin: 0 0 .75rem; font-weight: 900; letter-spacing: .18em; font-size: 1rem; }
+.masthead h1 { margin: 0; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; text-transform: uppercase; font-weight: 900; }
+.subtitle { margin: .5rem 0 1.25rem; font-size: 1.15rem; max-width: 46rem; }
+.status { margin: 0; max-width: 52rem; font-size: .95rem; color: var(--ink); }
+
+/* Layout */
+.layout { max-width: 1180px; margin: 0 auto; padding: 2rem 1.5rem 3rem; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+.toc { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; font-size: .92rem; }
+.toc summary { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; cursor: pointer; margin-bottom: .5rem; }
+.toc ol { list-style: none; margin: 0; padding: 0; border-left: 3px solid var(--yellow); }
+.toc li a { display: block; padding: .3rem .75rem; color: var(--ink); text-decoration: none; }
+.toc li a:hover { background: var(--yellow-pale); color: var(--blue-text); }
+.content { background: var(--white); border-radius: var(--radius); padding: 2rem 2.5rem 3rem; box-shadow: 0 1px 3px rgba(0,0,0,.06); min-width: 0; }
+.content > :first-child { margin-top: 0; }
+
+/* Type */
+.content h2 { font-size: 1.55rem; line-height: 1.2; text-transform: uppercase; font-weight: 900; margin: 3rem 0 1rem; padding-bottom: .5rem; border-bottom: 3px solid var(--blue); display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: baseline; }
+.content h3 { font-size: 1.2rem; margin: 2rem 0 .75rem; }
+.content h4 { font-size: 1.05rem; margin: 1.75rem 0 .5rem; display: flex; flex-wrap: wrap; gap: .4rem .75rem; align-items: baseline; }
+.content p, .content li { max-width: 46rem; }
+.content ul, .content ol { padding-left: 1.4rem; }
+.content li { margin: .25rem 0; }
+.content hr { border: 0; border-top: 1px solid var(--line); margin: 2.5rem 0; }
+.content code { font-size: .9em; background: var(--paper); padding: .1em .35em; border-radius: 4px; }
+.content blockquote { margin: 1rem 0; padding: 1rem 1.25rem; background: var(--yellow-pale); border-left: 5px solid var(--yellow); border-radius: 0 var(--radius) var(--radius) 0; font-size: 1.05rem; }
+.content blockquote p { margin: 0; }
+.content blockquote strong { font-weight: 700; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; margin: 1rem 0 1.5rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.content table { border-collapse: collapse; width: 100%; font-size: .93rem; }
+.content th, .content td { text-align: left; vertical-align: top; padding: .6rem .8rem; border-bottom: 1px solid var(--line); }
+.content th { background: var(--ink); color: var(--white); font-weight: 700; }
+.content tbody tr:nth-child(even) { background: #fafafa; }
+.content tbody tr:last-child td { border-bottom: 0; }
+
+/* Badges and chips */
+.badge, .chip { display: inline-block; font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: .15rem .55rem; border-radius: 999px; line-height: 1.5; vertical-align: middle; white-space: nowrap; }
+.badge-proposed { background: var(--white); color: var(--blue-text); border: 1.5px solid var(--blue-text); }
+.badge-draft { background: var(--ink); color: var(--yellow); margin-right: .35rem; }
+.chip { font-size: .7rem; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.chip-high { background: #dff3e4; color: #145a2a; }
+.chip-medium { background: #fff1c2; color: #6b4e00; }
+.chip-low { background: #fde2e0; color: #8a1c12; }
+
+.footer { text-align: center; color: var(--ink-soft); font-size: .85rem; padding: 0 1.5rem 3rem; }
+
+/* Small screens */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; gap: 1rem; padding-top: 1rem; }
+  .toc { position: static; max-height: none; background: var(--white); border-radius: var(--radius); padding: .75rem 1rem; }
+  .toc details:not([open]) summary { margin-bottom: 0; }
+  .content { padding: 1.5rem 1.25rem 2rem; }
+}
+@media print {
+  .toc, .skip { display: none; }
+  .layout { display: block; }
+  .content { box-shadow: none; padding: 0; }
+}
