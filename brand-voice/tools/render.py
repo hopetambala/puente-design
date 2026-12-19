@@ -4,7 +4,7 @@ The readable pages are written to a temporary folder OUTSIDE the repo
 (argument 1). tools/encrypt.mjs then encrypts them into brand-voice/.
 Nothing readable is ever written into this public repo.
 
-Sources default to ../../brand-discovery (the workspace folder next to
+Sources default to ../../puente-design-brand-discovery (the workspace folder next to
 this repo); set BRAND_SRC to use another folder.
 
 Needs: pip install markdown-it-py mdit-py-plugins
@@ -19,7 +19,7 @@ from markdown_it import MarkdownIt
 from mdit_py_plugins.anchors import anchors_plugin
 
 HERE = pathlib.Path(__file__).resolve().parent
-SRC = pathlib.Path(os.environ.get("BRAND_SRC", HERE / ".." / ".." / ".." / "brand-discovery")).resolve()
+SRC = pathlib.Path(os.environ.get("BRAND_SRC", HERE / ".." / ".." / ".." / "puente-design-brand-discovery")).resolve()
 OUT = pathlib.Path(sys.argv[1]).resolve()
 if OUT == HERE.parent or HERE.parent in OUT.parents:
     sys.exit("Refusing to write readable pages inside the public repo.")

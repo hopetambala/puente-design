@@ -4,7 +4,7 @@
 //   node tools/encrypt.mjs <plain-dir>
 //
 // Password: env BRAND_SITE_PASSWORD, else the file named by BRAND_SITE_PASSWORD_FILE
-// (default ../../brand-discovery/.site-password, outside this repo).
+// (default ../../puente-design-brand-discovery/.site-password, outside this repo).
 //
 // Crypto: PBKDF2-SHA256 (600,000 iterations) derives an AES-256-GCM key from the
 // password and a random salt (one per build, shared by all pages so one unlock
@@ -21,7 +21,7 @@ const plainDir = resolve(process.argv[2] || "");
 if (!process.argv[2] || !existsSync(plainDir)) throw new Error("Usage: node tools/encrypt.mjs <plain-dir>");
 if (plainDir === site || plainDir.startsWith(site + sep)) throw new Error("Plain pages must live outside the repo");
 
-const pwFile = process.env.BRAND_SITE_PASSWORD_FILE || resolve(site, "..", "..", "brand-discovery", ".site-password");
+const pwFile = process.env.BRAND_SITE_PASSWORD_FILE || resolve(site, "..", "..", "puente-design-brand-discovery", ".site-password");
 const password = (process.env.BRAND_SITE_PASSWORD || readFileSync(pwFile, "utf8")).trim();
 if (password.length < 16) throw new Error("Password too short");
 
