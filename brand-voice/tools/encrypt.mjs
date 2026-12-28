@@ -32,6 +32,10 @@ const key = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", sal
   baseKey, { name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
 const b64 = (u) => Buffer.from(u).toString("base64");
 
+// The unlock screen uses the same bridge and logo as the pages behind it.
+const bridgeCss = readFileSync(join(here, "bridge.css"), "utf8");
+const logoPath = readFileSync(join(here, "logo.svg"), "utf8").match(/<path [\s\S]*?<\/path>/)[0].replace(' id="path0"', "");
+
 const shell = (payload, title) => `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -39,27 +43,34 @@ const shell = (payload, title) => `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>${title} · Puente</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wdth,wght@75..100,400..900&display=swap" rel="stylesheet">
 <style>
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #ffe680; color: #161616;
-         font-family: Roboto, -apple-system, "Segoe UI", Arial, sans-serif; }
-  main { width: min(26rem, 100% - 2rem); background: #fff; border: 3px solid #161616; border-radius: 10px; padding: 2rem; }
-  .wordmark { font-weight: 900; letter-spacing: .18em; margin: 0 0 .5rem; }
-  h1 { margin: 0 0 .5rem; font-size: 1.5rem; text-transform: uppercase; font-weight: 900; }
-  p { margin: 0 0 1.25rem; line-height: 1.5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #ffe680; color: #161616;
+         font: 400 1.0625rem/1.5 Roboto, Arial, sans-serif; }
+  main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 24rem); gap: 2rem clamp(1.5rem, 5vw, 5rem); align-items: end;
+         padding: clamp(1.25rem, 4.5vw, 4.5rem); }
+  .logo { grid-column: 1 / -1; align-self: start; width: 6.75rem; height: 4.5rem; }
+  h1 { margin: 0; font-size: clamp(3rem, 8.4vw, 8rem); line-height: .86; letter-spacing: -.025em; font-weight: 900; font-stretch: 75%; text-wrap: balance; }
+  p { margin: 0 0 1.25rem; }
   label { display: block; font-weight: 700; margin-bottom: .35rem; }
-  input { width: 100%; box-sizing: border-box; font: inherit; padding: .65rem .75rem; border: 2px solid #161616; border-radius: 6px; }
-  input:focus-visible, button:focus-visible { outline: 3px solid #3d80fc; outline-offset: 2px; }
-  button { margin-top: 1rem; width: 100%; font: inherit; font-weight: 700; padding: .7rem; border: 0; border-radius: 6px;
-           background: #161616; color: #ffe680; cursor: pointer; }
-  button[disabled] { opacity: .6; cursor: wait; }
-  #msg { margin: .75rem 0 0; min-height: 1.5em; font-size: .95rem; }
-  #msg.err { color: #a3160b; font-weight: 700; }
+  input { width: 100%; font: inherit; font-size: 1.15rem; padding: .7rem .85rem; border: 3px solid #161616; border-radius: 0; background: #fff; color: #161616; }
+  input:focus-visible, button:focus-visible { outline: 3px solid #0a46b6; outline-offset: 3px; }
+  button { margin-top: .75rem; width: 100%; font: inherit; font-weight: 700; padding: .85rem; border: 0; background: #161616; color: #fff; cursor: pointer; }
+  button:hover { background: #0a46b6; }
+  button[disabled] { opacity: .7; cursor: wait; }
+  #msg { margin: .75rem 0 0; min-height: 1.5em; }
+  #msg.err { color: #8f1208; font-weight: 700; }
+  ${bridgeCss}
+  .bridge { --bridge-h: clamp(6rem, 22vw, 20rem); flex: none; }
+  @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); align-content: start; } }
 </style>
 </head>
 <body>
 <main>
-  <p class="wordmark">PUENTE</p>
+  <svg class="logo" viewBox="0 0 398.4 265.7" role="img" aria-label="Puente Desarrollo Internacional">${logoPath}</svg>
   <h1>${title}</h1>
+  <div>
   <p>Confidential draft for review. Enter the password you were given.</p>
   <form id="f">
     <label for="pw">Password</label>
@@ -67,7 +78,9 @@ const shell = (payload, title) => `<!DOCTYPE html>
     <button id="go" type="submit">Open</button>
     <p id="msg" role="status" aria-live="polite"></p>
   </form>
+  </div>
 </main>
+<div class="bridge"><div class="pillars-row" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 <script>
 (function () {
   var P = ${JSON.stringify(payload)}, K = "puente-bv-key";
@@ -84,7 +97,7 @@ const shell = (payload, title) => `<!DOCTYPE html>
   }
   if (!window.crypto || !crypto.subtle) { say("This browser can't open the page. Try a current Chrome, Safari, Edge or Firefox.", true); return; }
   var saved = null; try { saved = sessionStorage.getItem(K); } catch (_) {}
-  var card = document.querySelector("main");
+  var card = document.body;
   if (saved && saved.split(".")[0] === P.salt) {
     card.style.visibility = "hidden";
     open(u(saved.split(".")[1])).then(show, function () {

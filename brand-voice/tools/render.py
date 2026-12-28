@@ -7,16 +7,23 @@ Nothing readable is ever written into this public repo.
 Sources default to ../../puente-design-brand-discovery (the workspace folder next to
 this repo); set BRAND_SRC to use another folder.
 
-Needs: pip install markdown-it-py mdit-py-plugins
+compose.py lays the guidelines out section by section. It only rearranges what
+the markdown says: check_words() stops the build if any word goes missing.
+
+Needs: pip install markdown-it-py mdit-py-plugins beautifulsoup4
 """
 import html
 import os
 import pathlib
 import re
 import sys
+from collections import Counter
 
+from bs4 import BeautifulSoup
 from markdown_it import MarkdownIt
 from mdit_py_plugins.anchors import anchors_plugin
+
+import compose
 
 HERE = pathlib.Path(__file__).resolve().parent
 SRC = pathlib.Path(os.environ.get("BRAND_SRC", HERE / ".." / ".." / ".." / "puente-design-brand-discovery")).resolve()
@@ -38,7 +45,21 @@ PAGES = [
 TARGET = {pathlib.Path(src).stem: path for path, _, _, src in PAGES}
 TARGET["brand-voice-guidelines-DRAFT"] = ""
 
-CSS = (HERE / "style.css").read_text(encoding="utf-8")
+CSS = (HERE / "bridge.css").read_text(encoding="utf-8") + (HERE / "style.css").read_text(encoding="utf-8")
+JS = (HERE / "page.js").read_text(encoding="utf-8")
+LOGO = re.search(r'<path .*?</path>', (HERE / "logo.svg").read_text(encoding="utf-8"), re.S).group(0).replace(' id="path0"', "")
+BRIDGE = '<div class="pillars-row" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>'
+
+
+def words(markup):
+    text = BeautifulSoup(markup, "html.parser").get_text(" ")
+    return Counter(re.findall(r"\w+", text.lower()))
+
+
+def check_words(name, before, after):
+    lost = words(before) - words(after)
+    if lost:
+        sys.exit(f"{name}: the layout lost words from the source: {dict(lost)}")
 
 
 def rel(from_path, to_path):
@@ -65,7 +86,7 @@ def render(page_path, title, src_text):
     if page_path == "":
         src_text = re.sub(r"\A(> .*\n)+\n*", "", src_text)
 
-    md = MarkdownIt("commonmark", {"html": False}).enable("table")
+    md = MarkdownIt("commonmark", {"html": False, "typographer": True}).enable(["table", "smartquotes"])
     md.use(anchors_plugin, min_level=2, max_level=4, slug_func=slug)
     tokens = md.parse(src_text)
     body = md.renderer.render(tokens, md.options, {})
@@ -77,24 +98,32 @@ def render(page_path, title, src_text):
                   lambda m: f'<span class="chip chip-{m.group(1).lower()}">{m.group(1)} confidence</span>', body)
     body = body.replace("<table>", '<div class="table-wrap"><table>').replace("</table>", "</table></div>")
 
-    toc = [(t.attrs["id"], tokens[i + 1].content) for i, t in enumerate(tokens)
-           if t.type == "heading_open" and t.tag == "h2"]
-    toc_html = "".join(
-        f'<li><a href="#{a}">{html.escape(re.sub(r"\s*\(Confidence: \w+\)", "", n))}</a></li>' for a, n in toc)
+    plain = body
+    body, toc = compose.guidelines(body) if page_path == "" else compose.document(body)
+    check_words(page_path or "guidelines", plain, body)
 
-    nav = []
-    for p, _, label, _ in PAGES:
+    toc_html = ""
+    for group, items in toc:
+        links = "".join(f'<li><a href="#{a}">{html.escape(n)}</a></li>' for a, n in items)
+        toc_html += (f"<li><span>{html.escape(group)}</span><ol>{links}</ol></li>" if group else links)
+
+    def nav_link(p, label):
         cur = ' aria-current="page"' if p == page_path else ""
-        cls = ' class="nav-source"' if p.startswith("sources/") else ""
-        nav.append(f'<li{cls}><a href="{rel(page_path, p)}"{cur}>{html.escape(label)}</a></li>')
+        return f'<li><a href="{rel(page_path, p)}"{cur}>{html.escape(label)}</a></li>'
+    main_nav = "".join(nav_link(p, label) for p, _, label, _ in PAGES if not p.startswith("sources/"))
+    source_nav = "".join(nav_link(p, label) for p, _, label, _ in PAGES if p.startswith("sources/"))
+    in_sources = " class=\"here\"" if page_path.startswith("sources/") else ""
 
-    status = ""
     if page_path == "":
-        status = ('<p class="status"><span class="badge badge-draft">Draft for review</span> Not yet adopted. '
-                  f'Items marked {badge} are recommendations, not existing Puente copy. Every quotation comes from '
-                  'a Puente source and has been checked against it. The source inventories are linked above.</p>')
+        kind = "home"
+        status = (f'<p><strong>Draft for review, not yet adopted.</strong> Items marked {badge} are recommendations, '
+                  'not existing Puente copy. Every quotation comes from a Puente source and has been checked against it.</p>'
+                  '<p><a href="#open-questions-for-team-discussion">See the open questions</a></p>')
+        scene = f'<div class="bridge"><div class="under">{compose.photo_html("visit", "110vw")}</div>{BRIDGE}</div>'
     else:
-        status = '<p class="status"><span class="badge badge-draft">Working material</span> Evidence behind the brand voice guidelines. Confidential.</p>'
+        kind = "report" if page_path == "report" else "source"
+        status = '<p><strong>Working material.</strong> Evidence behind the brand voice guidelines. Confidential.</p>'
+        scene = f'<div class="bridge">{BRIDGE}</div>'
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -103,35 +132,33 @@ def render(page_path, title, src_text):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>{html.escape(title)} · Puente</title>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;0,900;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wdth,wght@0,75..100,400..900;1,75..100,400..900&display=swap" rel="stylesheet">
 <style>{CSS}</style>
 </head>
-<body>
+<body class="page-{kind}">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 398.4 265.7">{LOGO}</symbol></svg>
 <a class="skip" href="#content">Skip to content</a>
-<header class="masthead">
-  <div class="masthead-inner">
-    <p class="wordmark" aria-label="Puente">PUENTE</p>
-    <h1>{html.escape(title)}</h1>
-    <nav class="site-nav" aria-label="Pages"><ul>{''.join(nav)}</ul></nav>
-    {status}
+<header class="hero">
+  <div class="topbar">
+    <a class="logo" href="{rel(page_path, "")}"><svg role="img" aria-label="Puente brand voice guidelines"><use href="#logo"/></svg></a>
+    <nav aria-label="Pages"><ul>{main_nav}<li><details class="menu"><summary{in_sources}>Sources</summary><ul>{source_nav}</ul></details></li></ul></nav>
   </div>
+  <div class="hero-text"><h1>{html.escape(title)}</h1><div class="status">{status}</div></div>
+  {scene}
 </header>
 <div class="layout">
   <nav class="toc" aria-label="On this page">
     <details open><summary>On this page</summary><ol>{toc_html}</ol></details>
   </nav>
-  <main id="content" class="content">
+  <main id="content">
 {body}
   </main>
 </div>
-<footer class="footer"><p>Puente Desarrollo Internacional · Confidential draft, 2026-12-16 · <a href="#" data-lock>Lock</a></p></footer>
-<script>
-document.querySelector('[data-lock]').addEventListener('click', function (e) {{
-  e.preventDefault(); try {{ sessionStorage.removeItem('puente-bv-key'); }} catch (_) {{}} location.reload();
-}});
-function jump() {{ if (!location.hash) return; var t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView({{behavior: "instant"}}); }}
-setTimeout(jump, 60); window.addEventListener('load', jump);
-</script>
+<footer class="footer">
+  <svg role="img" aria-label="Puente Desarrollo Internacional"><use href="#logo"/></svg>
+  <p>Confidential draft, 2026-12-16. <a href="#" data-lock>Lock this site</a></p>
+</footer>
+<script>{JS}</script>
 </body>
 </html>
 """

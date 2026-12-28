@@ -1,0 +1,9 @@
+/* The bridge from Puente's logo: six pillars with one arch cut through them.
+   Shared by every page and by the unlock screen. */
+.bridge { --arch: ellipse(45.5% 86% at 50% 100%); position: relative; height: var(--bridge-h, 12rem); overflow: hidden; }
+.bridge .under { position: absolute; inset: 0; clip-path: var(--arch); }
+.bridge .under img { position: absolute; display: block; }
+.pillars-row { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 2.2%;
+  -webkit-mask: radial-gradient(ellipse 45.5% 86% at 50% 100%, transparent 99.7%, #000 100%);
+  mask: radial-gradient(ellipse 45.5% 86% at 50% 100%, transparent 99.7%, #000 100%); }
+.pillars-row i { background: var(--pillar, #161616); }
