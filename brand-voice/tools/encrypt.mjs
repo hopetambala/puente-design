@@ -1,15 +1,19 @@
 // Encrypts the readable pages from tools/render.py into brand-voice/ so the
 // public repo only ever holds ciphertext. Each page opens with the site password.
 //
-//   node tools/encrypt.mjs <plain-dir>
+//   node tools/encrypt.mjs <plain-dir> [--new-salt] [--allow-removed]
+//
+//   --new-salt       signs every reader out without changing the password
+//   --allow-removed  lets a page that is on the site now disappear from it
 //
 // Password: env BRAND_SITE_PASSWORD, else the file named by BRAND_SITE_PASSWORD_FILE
 // (default ../../puente-design-brand-discovery/.site-password, outside this repo).
 //
 // Crypto: PBKDF2-SHA256 (600,000 iterations) derives an AES-256-GCM key from the
-// password and a random salt (one per build, shared by all pages so one unlock
-// opens every page). Each page has its own random IV. A wrong password fails the
-// GCM check, so nothing is shown.
+// password and a random salt (shared by all pages so one unlock opens every page).
+// The salt is kept while the password stays the same, so an update doesn't sign
+// readers out; a new password gets a new salt. Each page has its own random IV on
+// every build. A wrong password fails the GCM check, so nothing is shown.
 import { webcrypto as crypto } from "node:crypto";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync, rmSync } from "node:fs";
 import { join, dirname, relative, resolve, sep } from "node:path";
@@ -17,8 +21,9 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const site = resolve(here, "..");            // brand-voice/
-const plainDir = resolve(process.argv[2] || "");
-if (!process.argv[2] || !existsSync(plainDir)) throw new Error("Usage: node tools/encrypt.mjs <plain-dir>");
+const flags = process.argv.slice(2).filter((a) => a.startsWith("--")), args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const plainDir = resolve(args[0] || "");
+if (!args[0] || !existsSync(plainDir)) throw new Error("Usage: node tools/encrypt.mjs <plain-dir>");
 if (plainDir === site || plainDir.startsWith(site + sep)) throw new Error("Plain pages must live outside the repo");
 
 const pwFile = process.env.BRAND_SITE_PASSWORD_FILE || resolve(site, "..", "..", "puente-design-brand-discovery", ".site-password");
@@ -26,10 +31,25 @@ const password = (process.env.BRAND_SITE_PASSWORD || readFileSync(pwFile, "utf8"
 if (password.length < 16) throw new Error("Password too short");
 
 const ITER = 600000;
-const salt = crypto.getRandomValues(new Uint8Array(16));
-const baseKey = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
-const key = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: ITER },
-  baseKey, { name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+const derive = async (salt) => crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: ITER },
+  await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]),
+  { name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+const readPayload = (html) => JSON.parse(html.match(/var P = (\{.*?\}), K/)[1]);
+const unb64 = (s) => Buffer.from(s, "base64");
+
+async function currentKey() {
+  try {
+    const P = readPayload(readFileSync(join(site, "index.html"), "utf8"));
+    if (P.iter !== ITER) return null;
+    const salt = new Uint8Array(unb64(P.salt)), key = await derive(salt);
+    await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(P.iv) }, key, unb64(P.ct));
+    return { salt, key };
+  } catch { return null; }        // no earlier build, or the password has changed
+}
+const kept = flags.includes("--new-salt") ? null : await currentKey();
+const salt = kept?.salt ?? crypto.getRandomValues(new Uint8Array(16));
+const key = kept?.key ?? await derive(salt);
+console.log(kept ? "same password: readers stay signed in" : "new salt: readers sign in again");
 const b64 = (u) => Buffer.from(u).toString("base64");
 
 // The unlock screen uses the same bridge and logo as the pages behind it.
@@ -58,6 +78,15 @@ const shell = (payload, title) => `<!DOCTYPE html>
   input:focus-visible, button:focus-visible { outline: 3px solid #0a46b6; outline-offset: 3px; }
   button { margin-top: .75rem; width: 100%; font: inherit; font-weight: 700; padding: .85rem; border: 0; background: #161616; color: #fff; cursor: pointer; }
   button:hover { background: #0a46b6; }
+  .field { position: relative; }
+  .field input { padding-right: 5rem; }
+  .field button { position: absolute; right: 3px; top: 3px; bottom: 3px; width: auto; margin: 0; padding: 0 1rem; background: #fff; color: #161616; text-decoration: underline; text-underline-offset: .15em; }
+  .field button:hover { background: #fff; color: #0a46b6; }
+  .remember { display: flex; gap: .6rem; align-items: center; font-weight: 400; margin: .75rem 0 0; padding: .25rem 0; }
+  .remember input { width: 1.25rem; height: 1.25rem; flex: none; margin: 0; padding: 0; accent-color: #161616; }
+  .help { margin: .5rem 0 0; }
+  a { color: inherit; font-weight: 700; text-underline-offset: .15em; }
+  a:focus-visible { outline: 3px solid #0a46b6; outline-offset: 3px; }
   button[disabled] { opacity: .7; cursor: wait; }
   #msg { margin: .75rem 0 0; min-height: 1.5em; }
   #msg.err { color: #8f1208; font-weight: 700; }
@@ -74,10 +103,13 @@ const shell = (payload, title) => `<!DOCTYPE html>
   <p>Confidential draft for review. Enter the password you were given.</p>
   <form id="f">
     <label for="pw">Password</label>
-    <input id="pw" type="password" autocomplete="current-password" required autofocus>
+    <div class="field"><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" aria-describedby="msg" required autofocus>
+    <button id="see" type="button" aria-label="Show password">Show</button></div>
+    <label class="remember"><input id="keep" type="checkbox"> Remember me on this device for 30 days</label>
     <button id="go" type="submit">Open</button>
     <p id="msg" role="status" aria-live="polite"></p>
   </form>
+  <p class="help">Need the password? Email <a href="mailto:info@puente-dr.org?subject=Brand%20voice%20guidelines%20password">info@puente-dr.org</a>.</p>
   </div>
 </main>
 <div class="bridge"><div class="pillars-row" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
@@ -96,25 +128,46 @@ const shell = (payload, title) => `<!DOCTYPE html>
     return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: u(P.iv) }, key, u(P.ct)));
   }
   if (!window.crypto || !crypto.subtle) { say("This browser can't open the page. Try a current Chrome, Safari, Edge or Firefox.", true); return; }
-  var saved = null; try { saved = sessionStorage.getItem(K); } catch (_) {}
+  function forget() { try { sessionStorage.removeItem(K); } catch (_) {} try { localStorage.removeItem(K); } catch (_) {} }
+  var saved = null;
+  try { saved = sessionStorage.getItem(K); } catch (_) {}
+  // Only there if the reader ticked "Remember me". It holds the page key, never the password.
+  if (!saved) try {
+    var kept = JSON.parse(localStorage.getItem(K));
+    if (kept && kept.until > Date.now()) saved = kept.key; else localStorage.removeItem(K);
+  } catch (_) {}
+  var pw = document.getElementById("pw"), see = document.getElementById("see");
+  see.addEventListener("click", function () {
+    var hidden = pw.type === "password";
+    pw.type = hidden ? "text" : "password";
+    see.textContent = hidden ? "Hide" : "Show";
+    see.setAttribute("aria-label", hidden ? "Hide password" : "Show password");
+  });
+  pw.addEventListener("input", function () { pw.removeAttribute("aria-invalid"); });
   var card = document.body;
   if (saved && saved.split(".")[0] === P.salt) {
     card.style.visibility = "hidden";
     open(u(saved.split(".")[1])).then(show, function () {
-      try { sessionStorage.removeItem(K); } catch (_) {}
+      forget();
       card.style.visibility = "";
     });
   }
   document.getElementById("f").addEventListener("submit", async function (e) {
     e.preventDefault(); go.disabled = true; say("Opening…");
     try {
-      var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(document.getElementById("pw").value.trim()), "PBKDF2", false, ["deriveKey"]);
+      var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw.value.trim()), "PBKDF2", false, ["deriveKey"]);
       var k = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: u(P.salt), iterations: P.iter }, base, { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
       var raw = new Uint8Array(await crypto.subtle.exportKey("raw", k));
       var html = await open(raw);
-      try { sessionStorage.setItem(K, P.salt + "." + btoa(String.fromCharCode.apply(null, raw))); } catch (_) {}
+      var token = P.salt + "." + btoa(String.fromCharCode.apply(null, raw));
+      try { sessionStorage.setItem(K, token); } catch (_) {}
+      if (document.getElementById("keep").checked)
+        try { localStorage.setItem(K, JSON.stringify({ key: token, until: Date.now() + 30 * 864e5 })); } catch (_) {}
       show(html);
-    } catch (err) { go.disabled = false; say("That password didn't work. Check it and try again.", true); }
+    } catch (err) {
+      go.disabled = false; say("That password didn't work. Check it and try again.", true);
+      pw.setAttribute("aria-invalid", "true"); pw.focus(); pw.select();
+    }
   });
 })();
 </script>
@@ -122,33 +175,52 @@ const shell = (payload, title) => `<!DOCTYPE html>
 </html>
 `;
 
-// Clear old encrypted pages (every index.html under brand-voice/ except tools/).
 const walk = (d) => readdirSync(d).flatMap((n) => {
   const p = join(d, n);
   return statSync(p).isDirectory() ? walk(p) : [p];
 });
-for (const p of walk(site)) if (p.endsWith("index.html") && !p.includes(`${sep}tools${sep}`)) rmSync(p);
+const pagesIn = (d) => walk(d).filter((p) => p.endsWith("index.html") && !relative(d, p).startsWith("tools" + sep)).map((p) => relative(d, p));
 
+// Every page is encrypted and checked in memory. The site's files change only once all of that has passed.
+const names = pagesIn(plainDir), current = pagesIn(site);
+if (!names.includes("index.html")) throw new Error(`No index.html in ${plainDir}. Nothing was changed.`);
+const gone = current.filter((n) => !names.includes(n));
+if (gone.length && !flags.includes("--allow-removed")) throw new Error(`These pages are on the site but not in this build: ${gone.join(", ")}. Nothing was changed. Use --allow-removed if that is meant.`);
+
+// Every run of six words from a page's text. None may show up in what gets published.
+const entity = { amp: "&", lt: "<", gt: ">", quot: '"' };
+const text = (s) => s.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ").replace(/&(amp|lt|gt|quot);/g, (_, e) => entity[e]);
+const runs = (s) => {
+  const w = s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [], out = new Set();
+  for (let i = 0; i + 6 <= w.length; i++) out.add(w.slice(i, i + 6).join(" "));
+  return out;
+};
 const outputs = [];
-for (const src of walk(plainDir).filter((p) => p.endsWith(".html"))) {
-  const plain = readFileSync(src, "utf8");
+for (const name of names) {
+  const plain = readFileSync(join(plainDir, name), "utf8");
   const title = (plain.match(/<title>(.*?) · Puente<\/title>/) || [, "Brand voice"])[1];
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(plain)));
-  const out = join(site, relative(plainDir, src));
-  mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, shell({ v: 1, iter: ITER, salt: b64(salt), iv: b64(iv), ct: b64(ct) }, title));
-  outputs.push([out, plain]);
+  outputs.push({ name, title, plain, html: shell({ v: 1, iter: ITER, salt: b64(salt), iv: b64(iv), ct: b64(ct) }, title) });
+}
+const secret = new Set();
+for (const { name, plain } of outputs) {
+  const found = runs(text((plain.match(/<main id="content"[^>]*>([\s\S]*)<\/main>/) || [, ""])[1]));
+  if (!found.size) throw new Error(`No text found in ${name} to check against`);
+  for (const r of found) secret.add(r);
+}
+for (const { title } of outputs) for (const r of runs(text(title))) secret.delete(r);       // titles are shown on purpose
+for (const { name, plain, html } of outputs) {
+  const P = readPayload(html);
+  const back = new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(P.iv) }, key, unb64(P.ct)));
+  if (back !== plain) throw new Error(`Round trip failed for ${name}`);
+  const open = html.replace(P.ct, " ");
+  for (const r of [...runs(open), ...runs(text(open))]) if (secret.has(r)) throw new Error(`Readable text "${r}" would be published in ${name}`);
 }
 
-// Self-check: no readable body text in any output, and each page decrypts back exactly.
-const probes = ["Evidence-led", "community health workers", "Edmonds", "brand-discovery", "Creole"];
-for (const [out, plain] of outputs) {
-  const html = readFileSync(out, "utf8");
-  for (const w of probes) if (html.includes(w)) throw new Error(`Readable text "${w}" found in ${out}`);
-  const P = JSON.parse(html.match(/var P = (\{.*?\}), K/)[1]);
-  const back = new TextDecoder().decode(await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: Buffer.from(P.iv, "base64") }, key, Buffer.from(P.ct, "base64")));
-  if (back !== plain) throw new Error(`Round trip failed for ${out}`);
+for (const { name, html } of outputs) {
+  mkdirSync(dirname(join(site, name)), { recursive: true });
+  writeFileSync(join(site, name), html);
 }
-console.log(`encrypted ${outputs.length} pages; self-check passed`);
+for (const name of gone) rmSync(join(site, name));
+console.log(`encrypted ${outputs.length} pages; self-check passed (${secret.size.toLocaleString("en")} phrases checked)`);
