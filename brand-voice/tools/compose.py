@@ -347,7 +347,14 @@ def examples(soup, h3):
 
 
 def questions(soup, h3):
-    ol = h3.find_next_sibling("ol")
+    # A resolved question leaves a gap in the numbers, so one heading can have several lists.
+    for ol in h3.find_next_siblings(["ol", "h3"]):
+        if ol.name == "h3":
+            break
+        question_list(soup, ol)
+
+
+def question_list(soup, ol):
     ol["class"] = "questions"
     n = int(ol.get("start", 1))
     for i, li in enumerate(ol.find_all("li", recursive=False)):
@@ -378,14 +385,15 @@ def questions(soup, h3):
         li.extend([head, *extra, el(soup, "div", "q-body", blocks)])
 
 
-# What each color is seen doing today. None is a rule unless it carries the Proposed badge.
 PROPOSED = '<span class="badge badge-proposed">Proposed</span>'
-SWATCHES = [("Butter yellow", "#ffe680", "ink", "The signature color: reports and website"),
+
+# The yellows and the typeface are approved. The rest is what each color is seen doing today.
+SWATCHES = [("Butter yellow", "#ffe680", "ink", "The brand color"),
             ("Blue", "#3d80fc", "ink", "Too light for small text on white"),
             ("Blue for text", "#0a46b6", "white", "Collect’s blue for text"),
             ("Black", "#161616", "white", "Text and the bridge"),
             ("Off-white", "#f7f7f7", "ink", "Quiet backgrounds"),
-            ("Brand yellow", "#f3c409", "ink", f"In the design tokens. {PROPOSED} Inside the apps only")]
+            ("Older yellow", "#f3c409", "ink", "An accent, inside the apps only")]
 
 SPECIMEN = (
     '<div class="specimen" data-added>'
