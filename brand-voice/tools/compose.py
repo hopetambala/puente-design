@@ -745,12 +745,11 @@ def lookup_index(root, hints):
             say = names(name, brackets=True)
             approved.update(s.lower() for s in say)
             add("use", name, say, usage, "", key, where, shared=True, draft=draft)
-            for b in cells[usage_at].select(".badge-proposed"):       # '[Proposed] Spanish: promotores de salud'
-                other = b.find_next_sibling("em")
-                if other:
+            for other in cells[usage_at].find_all("em"):       # 'In Spanish: promotores de salud'
+                if str(other.previous_sibling or "").rstrip().endswith("In Spanish:"):
                     word = other.get_text(" ", strip=True)
                     approved.add(word.lower())
-                    add("use", word, [word], f"{str(b.next_sibling).strip(' :')} for {name}.", "", key, where, draft=True)
+                    add("use", word, [word], f"Spanish for {name}.", "", key, where)
             note = notes(cells[alts_at])
             for alt in quoted(cells[alts_at]):
                 alt = alt.lstrip("…, ")
