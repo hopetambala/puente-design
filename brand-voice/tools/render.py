@@ -151,7 +151,7 @@ def render(page_path, title, src_text):
         status = ('<p><strong>Approved by Hope on January 1, 2027.</strong> '
                   'Every quotation with a source beside it was checked against that source. The other sample sentences were written for this guide.</p>'
                   '<ul class="jump"><li><a href="#start">What are you writing?</a></li><li><a href="#lookup">Check a word</a></li>'
-                  '<li><a href="#open-questions-for-team-discussion">See what’s still open</a></li></ul>')
+                  '<li><a href="#open-questions-for-team-discussion">See what was decided</a></li></ul>')
         scene = f'<div class="bridge"><div class="under">{compose.photo_html("visit", "110vw")}</div>{BRIDGE}</div>'
     else:
         kind = "source" if page_path.startswith("sources/") else "report"
