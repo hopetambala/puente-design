@@ -2,7 +2,7 @@
 
 Design and brand material for Puente, published with GitHub Pages.
 
-## `brand-voice/`: brand voice guidelines (draft, password-protected)
+## `brand-voice/`: brand voice guidelines (password-protected)
 
 https://hopetambala.github.io/puente-design/brand-voice/
 
@@ -22,7 +22,7 @@ rm -rf /tmp/bv-plain
 How the build is split, all in `brand-voice/tools/`:
 
 - `render.py` turns the markdown into pages. It stops if the layout loses any words from the source, if a link goes nowhere, or if a Proposed or Approved mark is written in a way it can't show as a badge. The footer date comes from the **Updated** line in the guidelines.
-- `compose.py` lays out the guidelines section by section. It expects the current headings, so a new `##` section needs a place in its `GROUPS` list (or in `BACKGROUND`, for the "About this draft" page). Every row in the tone table needs its own guidance section.
+- `compose.py` lays out the guidelines section by section. It expects the current headings, so a new `##` section needs a place in its `GROUPS` list (or in `BACKGROUND`, for the "About this guide" page). Every row in the tone table needs its own guidance section.
 - "Can I say this?" reads its answers from the guide: the terminology tables, the "avoid" examples and the quoted phrases under "What to avoid" and "Don'ts". Edit those and the word check follows. Extra spellings and exceptions are in `word-check.json`, next to the private sources.
 - `style.css`, `bridge.css` and `page.js` are the look and the interactions. `logo.svg` is the Puente logo.
 - `encrypt.mjs` encrypts the pages and holds the unlock screen. It changes nothing unless every page passes: each must decrypt back exactly, and no six words in a row from the text may be readable. Dropping a page needs `--allow-removed`.

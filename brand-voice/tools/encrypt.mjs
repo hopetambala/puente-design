@@ -100,7 +100,7 @@ const shell = (payload, title) => `<!DOCTYPE html>
   <svg class="logo" viewBox="0 0 398.4 265.7" role="img" aria-label="Puente Desarrollo Internacional">${logoPath}</svg>
   <h1>${title}</h1>
   <div>
-  <p>Confidential draft for review. Enter the password you were given.</p>
+  <p>Confidential. Enter the password you were given.</p>
   <form id="f">
     <label for="pw">Password</label>
     <div class="field"><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" aria-describedby="msg" required autofocus>

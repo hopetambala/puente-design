@@ -9,7 +9,7 @@ this repo); set BRAND_SRC to use another folder. word-check.json in that folder 
 extra spellings and exceptions for the word check.
 
 compose.py lays the guidelines out section by section, and splits off the notes on
-how the draft was made as their own page (background/). It only rearranges what the
+how the guide was made as their own page (background/). It only rearranges what the
 markdown says: check_words() stops the build if any word goes missing.
 
 Needs: pip install markdown-it-py mdit-py-plugins beautifulsoup4
@@ -38,7 +38,7 @@ if OUT == HERE.parent or HERE.parent in OUT.parents:
 # (output path, page title, nav label, source file)
 PAGES = [
     ("", "Brand voice guidelines", "Guidelines", "brand-voice-guidelines-DRAFT.md"),
-    ("background", "About this draft", "About this draft", "brand-voice-guidelines-DRAFT.md"),
+    ("background", "About this guide", "About this guide", "brand-voice-guidelines-DRAFT.md"),
     ("report", "Brand discovery report", "Discovery report", "discovery-report.md"),
     ("sources/notion", "Source inventory: Notion", "Notion", "inventories/notion.md"),
     ("sources/website", "Source inventory: puente-dr.org and annual-report text", "puente-dr.org", "inventories/website.md"),
@@ -91,7 +91,7 @@ def render(page_path, title, src_text):
         return m.group(0)
     src_text = re.sub(r"\]\(((?:\.\./)?(?:inventories/)?)([\w-]+\.md)(#[\w-]+)?\)", fix_link, src_text)
 
-    # The page header carries the title (and, on the guidelines, the draft notice).
+    # The page header carries the title (and, on the guidelines, the approval notice).
     src_text = re.sub(r"\A# .*\n+", "", src_text)
     if page_path in ("", "background"):
         src_text = re.sub(r"\A(> .*\n)+\n*", "", src_text)
@@ -148,10 +148,10 @@ def render(page_path, title, src_text):
 
     if page_path == "":
         kind = "home"
-        status = (f'<p><strong>Draft for review, not yet adopted.</strong> Items marked {badge} are recommendations, '
-                  'not existing Puente copy. Every quotation with a source beside it was checked against that source. The other sample sentences are ours.</p>'
+        status = ('<p><strong>Approved by Hope on January 1, 2027.</strong> '
+                  'Every quotation with a source beside it was checked against that source. The other sample sentences were written for this guide.</p>'
                   '<ul class="jump"><li><a href="#start">What are you writing?</a></li><li><a href="#lookup">Check a word</a></li>'
-                  '<li><a href="#open-questions-for-team-discussion">Answer the open questions</a></li></ul>')
+                  '<li><a href="#open-questions-for-team-discussion">See what’s still open</a></li></ul>')
         scene = f'<div class="bridge"><div class="under">{compose.photo_html("visit", "110vw")}</div>{BRIDGE}</div>'
     else:
         kind = "source" if page_path.startswith("sources/") else "report"
@@ -195,7 +195,7 @@ def render(page_path, title, src_text):
 </div>
 <footer class="footer">
   <svg role="img" aria-label="Puente Desarrollo Internacional"><use href="#logo"/></svg>
-  <p>Confidential draft, updated {UPDATED}. <button type="button" data-lock>Lock this site</button></p>
+  <p>Confidential, updated {UPDATED}. <button type="button" data-lock>Lock this site</button></p>
 </footer>
 <p class="said" role="status"></p>
 {extra}

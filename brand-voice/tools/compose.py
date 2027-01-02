@@ -385,8 +385,6 @@ def question_list(soup, ol):
         li.extend([head, *extra, el(soup, "div", "q-body", blocks)])
 
 
-PROPOSED = '<span class="badge badge-proposed">Proposed</span>'
-
 # The yellows and the typeface are approved. The rest is what each color is seen doing today.
 SWATCHES = [("Butter yellow", "#ffe680", "ink", "The brand color"),
             ("Blue", "#3d80fc", "ink", "Too light for small text on white"),
@@ -415,7 +413,7 @@ GROUPS = [
     ("Look", ["visual-identity-notes"]),
     ("Review", ["open-questions-for-team-discussion"]),
 ]
-# How the draft was made: its own page, out of a writer's way.
+# How the guide was made: its own page, out of a writer's way.
 BACKGROUND = ["data-gaps-recommendations", "confidence-scores", "appendix-sources", "generation-metadata"]
 
 
@@ -473,7 +471,7 @@ def copyable(soup, bq, cited=False):
 
 
 def pull_confidence(soup):
-    """Confidence describes how the draft was made, so it moves to the background page as one table."""
+    """Confidence describes how the guide was made, so it moves to the background page as one table."""
     rows, section = [], ""
     for h in soup.find_all(["h2", "h4"]):
         chip = h.select_one(".chip")
@@ -638,7 +636,7 @@ def start(tiles):
     items = "".join(f'<li><a href="#{a}"><strong>{html.escape(n)}</strong><span>{html.escape(k)}</span></a></li>' for a, n, k in tiles)
     return ('<section class="band start" id="start" aria-label="Start here">'
             '<h2>What are you writing?</h2>'
-            f'<p class="start-note">Each opens its do’s and don’ts. The one-line summaries are {PROPOSED}</p>'
+            '<p class="start-note">Each opens its do’s and don’ts.</p>'
             f'<ul class="tiles">{items}</ul>'
             '<form class="lookup" role="search" id="lookup-form"><label for="lookup">Can I say this?</label>'
             '<p id="lookup-help">Type a word or phrase. This checks the whole guide.</p>'
@@ -793,10 +791,10 @@ def lookup_index(root, hints):
             if q.lower() not in approved:
                 add("avoid", q, [q], plain(n)[0], "", h["id"], h.get_text(" ", strip=True),
                     draft=n.find_parent("div", "dont").h5.select_one(".badge-proposed") is not None)
-    for li in root.select(".fix li"):         # only the proposed fixes quote the wording to replace
-        if li.select_one(".badge-proposed"):
+    for li in root.select(".fix li"):         # only fixes that start with "Replace" quote the wording to avoid
+        if li.get_text(" ", strip=True).startswith("Replace "):
             for q in quoted(li):
-                add("avoid", q, [q], sentence(plain(li)[0]), "", "content-examples", "Content Examples", draft=True)
+                add("avoid", q, [q], sentence(plain(li)[0]), "", "content-examples", "Content Examples")
     for h5 in root.select(".attr .rest-row h5"):
         if h5.get_text().startswith("Exclamation"):
             h = h5.find_parent("article").h4

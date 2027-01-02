@@ -358,7 +358,7 @@ mark:focus { outline: 0; }
 .note { border-top: 5px solid var(--ink); padding-top: .8rem; }
 .note:first-child { grid-row: span 2; }
 
-/* Behind this draft, and the long documents */
+/* Behind this guide, and the long documents */
 .ref { background: var(--paper); padding-block: clamp(2.5rem, 4vw, 4rem); }
 .ref + .ref { padding-top: 0; }
 .ref h2 { font-size: clamp(2rem, 3.6vw, 3rem); }
